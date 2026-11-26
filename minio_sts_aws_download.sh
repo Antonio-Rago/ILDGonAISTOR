@@ -16,7 +16,6 @@
 set -euo pipefail
 
 # ====== CONFIGURATION (override via env) ======
-ROLE_ARN="${ROLE_ARN:-arn:minio:iam:::role/6fjOfWNrqjJUCfLsZaCiAD3J8k0}"
 MINIO_ENDPOINT="${MINIO_ENDPOINT:-https://app-minio-openlat.cloud.sdu.dk}"
 REGION="${REGION:-eu-central-1}"
 DURATION="${DURATION:-3600}"
@@ -40,8 +39,7 @@ STS_XML="$(curl -sS -X POST "${MINIO_ENDPOINT%/}/" \
   --data-urlencode 'Action=AssumeRoleWithWebIdentity' \
   --data-urlencode 'Version=2011-06-15' \
   --data-urlencode "WebIdentityToken=${ID_TOKEN}" \
-  --data-urlencode "DurationSeconds=${DURATION}" \
-  --data-urlencode "RoleArn=${ROLE_ARN}")"
+  --data-urlencode "DurationSeconds=${DURATION}")"
 
 extract() { printf '%s' "$STS_XML" | sed -n "s:.*<$1>\\([^<]*\\)</$1>.*:\\1:p"; }
 AK="$(extract AccessKeyId)"
