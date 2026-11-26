@@ -7,16 +7,11 @@
 #
 # Requirements: bash, curl, openssl, sed, xxd
 # Notes:
-#   - Ensure ROLE_ARN and MINIO_ENDPOINT are correct for your MinIO.
+#   - Ensure MINIO_ENDPOINT is correct for your MinIO.
 #   - REGION must be an AWS-valid region name (e.g., eu-north-1).
 #   - OBJECT key should be the exact S3 key (avoid weird characters).
 
 set -euo pipefail
-
-# --------- CONFIG (override via env) ---------
-ROLE_ARN="arn:minio:iam:eu-north-0::role/jXly73HuL0_nJBDQg9g5hAQ8m4A"
-ROLE_ARN="arn:minio:iam:::role/jXly73HuL0_nJBDQg9g5hAQ8m4A"
-ROLE_ARN="arn:minio:iam:::role/6fjOfWNrqjJUCfLsZaCiAD3J8k0"
 
 MINIO_ENDPOINT="${MINIO_ENDPOINT:-https://app-minio-openlat.cloud.sdu.dk}"
 REGION="${REGION:-eu-north-0}"   # must look like an AWS region (e.g., eu-north-1)
@@ -45,8 +40,7 @@ STS_XML="$(curl -sS -X POST "${MINIO_ENDPOINT%/}/" \
   --data-urlencode 'Action=AssumeRoleWithWebIdentity' \
   --data-urlencode 'Version=2011-06-15' \
   --data-urlencode "WebIdentityToken=${ID_TOKEN}" \
-  --data-urlencode "DurationSeconds=${DURATION}" \
-  --data-urlencode "RoleArn=${ROLE_ARN}")"
+  --data-urlencode "DurationSeconds=${DURATION}")"
 
 # Extract fields using sed (tolerates quirky XML headers)
 extract() { printf '%s' "$STS_XML" | sed -n "s:.*<$1>\\([^<]*\\)</$1>.*:\\1:p"; }
@@ -129,6 +123,7 @@ HTTP_CODE="$(curl -sSL --retry 3 --retry-delay 2 \
 
 if [[ "$HTTP_CODE" != "200" ]]; then
   echo "Download failed: HTTP $HTTP_CODE" >&2
+cat "$OUT.part" 
   rm -f "$OUT.part"
   exit 1
 fi
